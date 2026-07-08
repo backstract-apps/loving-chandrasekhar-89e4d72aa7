@@ -1,0 +1,24 @@
+kind: HTTPScaledObject
+apiVersion: http.keda.sh/v1alpha1
+metadata:
+  name: loving-chandrasekhar-89e4d72aa7-scaler
+  namespace: apps-dev
+spec:
+  hosts:
+    - cc1fbde45ead-in-south-01.mayson.dev
+  pathPrefixes:
+    - /ap-southeast-2-backstractelb-a8bfd0-coll-40822d9ae46b45e6bf18788e9c08e7a9/ # e.g. /infallible-naveen-... loving-chandrasekhar-89e4d72aa7/
+  scaleTargetRef:
+    name: loving-chandrasekhar-89e4d72aa7-depl
+    kind: Deployment
+    apiVersion: apps/v1
+    service: loving-chandrasekhar-89e4d72aa7-srv # e.g. coll-8a2a...-srv
+    port: 80
+  replicas:
+    min: 0
+    max: 10
+  scaledownPeriod: 604800 #inseconds
+  scalingMetric:
+    requestRate:
+      targetValue: 100
+      window: 1m

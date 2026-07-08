@@ -1,0 +1,116 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: loving-chandrasekhar-89e4d72aa7-bst-token
+  namespace: apps-dev
+  labels:
+    app: loving-chandrasekhar-89e4d72aa7
+    managed-by: backstract
+  annotations:
+    backstract.io/token-scope: "storage.*,cache.*"
+type: Opaque
+stringData:
+  token: "PLACEHOLDER_BST_TOKEN_REPLACE_AT_RUNTIME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loving-chandrasekhar-89e4d72aa7-depl
+  namespace: apps-dev
+  labels:
+    app: loving-chandrasekhar-89e4d72aa7
+    release: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loving-chandrasekhar-89e4d72aa7
+      release: prometheus
+  template:
+    metadata:
+      labels:
+        app: loving-chandrasekhar-89e4d72aa7
+        release: prometheus
+    spec:
+      runtimeClassName: gvisor
+      imagePullSecrets:
+        - name: aws-ecr-creds
+      serviceAccountName: alloy-service-account
+      volumes:
+        - name: alloy-config
+          configMap:
+            name: alloy-configmap
+            items:
+              - key: alloy.river
+                path: config.alloy
+        - name: podinfo
+          downwardAPI:
+            items:
+              - path: "labels"
+                fieldRef:
+                  fieldPath: metadata.labels
+              - path: "annotations"
+                fieldRef:
+                  fieldPath: metadata.annotations
+      containers:
+        - name: loving-chandrasekhar-89e4d72aa7
+          image: 216084506783.dkr.ecr.ap-south-1.amazonaws.com/backstract_apps:loving-chandrasekhar-89e4d72aa7
+          imagePullPolicy: Always
+          env:
+            - name: BACKSTRACT_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: loving-chandrasekhar-89e4d72aa7-bst-token
+                  key: token
+            - name: BACKSTRACT_PLATFORM_URL
+              value: "https://api.beemerbenzbentley.site/sigma"
+          envFrom:
+            - configMapRef:
+                name: env-configmap-coll-40822d9ae46b45e6bf18788e9c08e7a9-deployment-a0972ff7-4447-4c96-b8d7-7e0ac6c64da6
+            - secretRef:
+                name: app-secrets-coll-40822d9ae46b45e6bf18788e9c08e7a9
+            - secretRef:
+                name: app-resources-secrets-coll-40822d9ae46b45e6bf18788e9c08e7a9
+                optional: true
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 8080
+              name: metrics
+          resources:
+            requests:
+              memory: "300Mi"
+              cpu: "50m"
+            limits:
+              memory: "300Mi"
+              cpu: "1"
+        - name: alloy-sidecar
+          image: grafana/alloy:latest
+          args:
+            - "run"
+            - "/etc/alloy/config.alloy"
+            - "--server.http.listen-addr=0.0.0.0:12345"
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+            - name: alloy-http
+              containerPort: 12345
+              protocol: TCP
+          volumeMounts:
+            - name: alloy-config
+              mountPath: /etc/alloy
+            - name: podinfo
+              mountPath: /etc/podinfo
+              readOnly: true
+          resources:
+            requests:
+              memory: "100Mi"
+              cpu: "20m"
+            limits:
+              memory: "50Mi"
+              cpu: "100m"
